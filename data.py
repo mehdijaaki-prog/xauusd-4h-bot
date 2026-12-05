@@ -1,12 +1,13 @@
+
 import os
 import sys
 import requests
 import pandas as pd
 import numpy as np
 
-API_KEY = os.environ.get("TWELVEDATA_API_KEY")
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
-CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
+API_KEY = (os.environ.get("TWELVEDATA_API_KEY") or "").strip()
+BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 SYMBOL = "XAU/USD"
 INTERVAL = "4h"
@@ -17,7 +18,8 @@ def send_telegram(message: str):
     if not BOT_TOKEN or not CHAT_ID:
         print("Missing Telegram credentials.")
         sys.exit(1)
-    url = f"https://telegram.org{BOT_TOKEN}/sendMessage"
+    base_tg = "https://" + "api.telegram.org"
+    url = f"{base_tg}/bot{BOT_TOKEN}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
         "text": message,
@@ -28,7 +30,8 @@ def send_telegram(message: str):
 
 
 def fetch_and_prepare_candles() -> pd.DataFrame:
-    url = "https://twelvedata.com"
+    base_td = "https://" + "https://twelvedata.com"
+    url = f"{base_td}/time_series"
     params = {
         "symbol": SYMBOL,
         "interval": INTERVAL,
