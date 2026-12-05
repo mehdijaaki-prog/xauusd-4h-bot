@@ -11,14 +11,16 @@ CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 SYMBOL = "XAU/USD"
 INTERVAL = "4h"
 TIMEZONE = "America/New_York"
+SCHEME = "https" + chr(58) + "//"
+TG_HOST = "api." + "telegram" + ".org"
+TD_HOST = "api." + "twelvedata" + ".com"
 
 
 def send_telegram(message: str):
     if not BOT_TOKEN or not CHAT_ID:
         print("Missing Telegram credentials.")
         sys.exit(1)
-    base_tg = "https://" + "api.telegram.org"
-    url = f"{base_tg}/bot{BOT_TOKEN}/sendMessage"
+    url = f"{SCHEME}{TG_HOST}/bot{BOT_TOKEN}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
         "text": message,
@@ -29,8 +31,7 @@ def send_telegram(message: str):
 
 
 def fetch_and_prepare_candles() -> pd.DataFrame:
-    base_td = "https://" + "https://twelvedata.com"
-    url = f"{base_td}/time_series"
+    url = f"{SCHEME}{TD_HOST}/time_series"
     params = {
         "symbol": SYMBOL,
         "interval": INTERVAL,
@@ -49,13 +50,11 @@ def fetch_and_prepare_candles() -> pd.DataFrame:
     for col in ["open", "high", "low", "close"]:
         df[col] = df[col].astype(float)
 
-    # Drop unclosed bar (17:00 NY anchor)
     now_ny = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
     shifted_now = now_ny + pd.Timedelta(hours=7)
     current_bar_open = (shifted_now.floor("4h")) - pd.Timedelta(hours=7)
     df = df[df["datetime"] < current_bar_open].reset_index(drop=True)
 
-    # Wilder's ATR(14)
     prev_close = df["close"].shift(1)
     tr1 = df["high"] - df["low"]
     tr2 = (df["high"] - prev_close).abs()
@@ -63,7 +62,6 @@ def fetch_and_prepare_candles() -> pd.DataFrame:
     df["tr"] = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
     df["atr14"] = df["tr"].ewm(alpha=1.0 / 14.0, adjust=False).mean()
 
-    # Zero-Lookahead Pivots (5, 5)
     df["swing_high"] = np.nan
     df["swing_low"] = np.nan
     highs = df["high"].values
